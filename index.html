@@ -3,12 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="app-version" content="20261207-183716">
+<script>
+/* Always show the latest deploy: if version.json (never cached) names a newer version than this page,
+   reload once from a fresh URL. Re-checked when a long-open tab comes back into view. Run tools/bump-version.ps1 on each publish. */
+(function () {
+  var cur = document.querySelector('meta[name="app-version"]').content, last = 0;
+  if (location.protocol === 'file:') return;
+  function check() {
+    if (Date.now() - last < 300000) return; last = Date.now();
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.v || j.v === cur) return;
+      var key = 'gd-reloaded-' + j.v;
+      try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch (e) { return; }
+      var u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href);
+    }).catch(function () {});
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+})();
+</script>
 <title>Global Dreamz — Study abroad</title>
 <meta name="description" content="Global Dreamz — overseas education consultants in Chennai & Bangalore. Admissions, SOPs, financial aid and visa guidance for USA, Canada, Europe, Asia, Australia & NZ.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Outfit:wght@500;600;700;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=bln2">
-<link rel="icon" href="assets/img/gd-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css?v=20261207-183716">
+<link rel="icon" href="assets/img/gd-mark.svg?v=20261207-183716" type="image/svg+xml">
 <meta name="theme-color" content="#633265">
 </head>
 <body>
@@ -55,8 +78,8 @@
 
 <header class="hdr" id="hdr">
   <a class="logo lockup" href="#home" aria-label="Global Dreamz home">
-    <img class="lk-mark" src="assets/img/gd-mark.svg" alt="" width="444" height="240">
-    <img class="lk-word" src="assets/img/gd-wordmark.svg" alt="Global Dreamz — Propelling Aspirations. Careers | Courses | Colleges" width="534" height="141">
+    <img class="lk-mark" src="assets/img/gd-mark.svg?v=20261207-183716" alt="" width="444" height="240">
+    <img class="lk-word" src="assets/img/gd-wordmark.svg?v=20261207-183716" alt="Global Dreamz — Propelling Aspirations. Careers | Courses | Colleges" width="534" height="141">
   </a>
   <nav class="nav" aria-label="Main">
     <a href="#about">About</a><a href="#services">How we help</a><a href="#destinations">Destinations</a><a href="#universities">Universities</a><a href="#funding">Funding</a><a href="#faq">FAQ</a>
@@ -146,7 +169,7 @@
       <div class="nb-stage" id="stage">
         <div class="nb-col left" id="qL"></div>
         <figure class="nb-fig rv">
-          <img src="assets/img/students-sketch.png" alt="Sketch of two students wondering about studying abroad: one standing, chin in hand, one sitting on books with a laptop" width="381" height="789">
+          <img src="assets/img/students-sketch.png?v=20261207-183716" alt="Sketch of two students wondering about studying abroad: one standing, chin in hand, one sitting on books with a laptop" width="381" height="789">
           <span class="hp boy"><i></i><i></i><i></i></span><span class="hp girl"><i></i><i></i><i></i></span>
         </figure>
         <div class="nb-col right" id="qR"></div>
@@ -419,7 +442,7 @@
 <footer class="ftr">
   <div class="wrap">
     <div class="cols">
-      <div><a class="logo" href="#home" aria-label="Global Dreamz home"><img src="assets/img/gd-logo.svg" alt="Global Dreamz — Propelling Aspirations. Careers | Courses | Colleges" width="536" height="403" loading="lazy"></a><p class="big">Your dream, <span style="color:var(--gold)">propelled.</span></p><a class="btn gold" href="#contact" style="display:inline-flex;color:#2b1230">Talk to us <span class="arr">→</span></a></div>
+      <div><a class="logo" href="#home" aria-label="Global Dreamz home"><img src="assets/img/gd-logo.svg?v=20261207-183716" alt="Global Dreamz — Propelling Aspirations. Careers | Courses | Colleges" width="536" height="403" loading="lazy"></a><p class="big">Your dream, <span style="color:var(--gold)">propelled.</span></p><a class="btn gold" href="#contact" style="display:inline-flex;color:#2b1230">Talk to us <span class="arr">→</span></a></div>
       <div><h4>Explore</h4><a href="#about">About</a><a href="#services">How we help</a><a href="#destinations">Destinations</a><a href="#universities">Universities</a></div>
       <div><h4>Plan</h4><a href="#programs">Programs</a><a href="#funding">Funding &amp; aid</a><a href="#timeline">Timeline</a><a href="#faq">FAQ</a></div>
       <div><h4>Connect</h4><a href="#stories">Stories</a><a href="#contact">Contact</a><a href="https://www.facebook.com/pages/Global-Dreamz/466477970088809" target="_blank" rel="noopener">Facebook</a><a href="https://twitter.com/GlobalDreamz07" target="_blank" rel="noopener">X / Twitter</a><a href="http://globaldreamz.com/blog/" target="_blank" rel="noopener">Blog</a><a href="tel:+919900206666">+91 99002 06666</a><a href="mailto:chief@globaldreamz.com">chief@globaldreamz.com</a></div>
@@ -428,6 +451,6 @@
   </div>
 </footer>
 
-<script src="assets/site.js?v=bln2"></script>
+<script src="assets/site.js?v=20261207-183716"></script>
 </body>
 </html>
