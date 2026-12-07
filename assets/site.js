@@ -238,6 +238,105 @@ $('#form').addEventListener('submit', e => {
   $('#sent').classList.add('on'); f.reset();
 });
 
+/* ---------- hero: CAREER climber (procedural, every frame: walks up the letters like stairs, IK legs, spring briefcase) ---------- */
+(() => {
+  const C = document.getElementById('climber'); if (!C) return;
+  const E = {};
+  ['thB', 'shB', 'ftB', 'thF', 'shF', 'ftF', 'torso', 'torsoB', 'torsoF', 'armB', 'faB', 'bag', 'armF', 'faF', 'head', 'shadow'].forEach(k => E[k] = document.getElementById('cl-' + k));
+  const trophy = document.querySelector('#scene .trophy'), bursts = [...document.querySelectorAll('#scene .burst')];
+  const S = JSON.parse(C.dataset.stops), N = S.length - 1;
+  const K = 1.6, L1 = 24, L2 = 22, ANK = 3.5, HH = 75, DEG = 180 / Math.PI;               // K = figure scale (matches markup), HH = hip height standing
+  const IN = .8, STEP = 1.5, CEL = 2.9, OUT = .6, T_CEL = IN + N * STEP, LOOP = T_CEL + CEL + OUT, TAU = Math.PI * 2;
+  const clamp = x => Math.min(1, Math.max(0, x)), ss = x => (x = clamp(x), x * x * (3 - 2 * x)), lerp = (a, b, t) => a + (b - a) * t;
+  const ph = (p, a, b) => ss((p - a) / (b - a)), bump = (p, a, b) => Math.sin(Math.PI * clamp((p - a) / (b - a)));
+  const qb = (a, c, b, t) => [0, 1].map(i => (1 - t) ** 2 * a[i] + 2 * (1 - t) * t * c[i] + t * t * b[i]);
+  // each letter is a tread with both feet on it; the legs take turns leading: on even letters the near leg (F) is ahead
+  const ahead = k => (k % 2 ? 'B' : 'F');
+  const stance = k => { const x = S[k][0], y = S[k][1], o = {}; o[ahead(k)] = [x + 5, y]; o[ahead(k) === 'F' ? 'B' : 'F'] = [x - 5, y]; return o; };
+  const stand = k => [S[k][0] + 2, S[k][1] - HH];
+  const IDLE = { lean: 3, aF: 4, fF: -14, aB: 4, fB: -6, head: -6 };
+  const set = (el, v) => el.setAttribute('transform', v), f2 = n => n.toFixed(2);
+
+  // one foot's move from a to b during [p0,p1]: heel peels up first, arcs over the edge, toes lift, lands flat
+  function swing(p, a, b, p0, p1) {
+    const pre = ph(p, p0 - .14, p0), u = ss((p - p0) / (p1 - p0));
+    if (p <= p0) return { pos: [a[0], a[1] - 3 * pre], toe: 18 * pre };
+    if (p >= p1) return { pos: b, toe: 0 };
+    const c = [(a[0] + b[0]) / 2 - 4, Math.min(a[1], b[1]) - 34];
+    return { pos: qb([a[0], a[1] - 3], c, b, u), toe: u < .55 ? lerp(18, -12, ss(u / .55)) : lerp(-12, 0, ss((u - .55) / .45)) };
+  }
+
+  function state(t) {
+    let F = stance(N).F, B = stance(N).B, hip = stand(N), P = { ...IDLE }, op = 1, cel = -1, toeF = 0, toeB = 0;
+    if (t < IN) { F = stance(0).F; B = stance(0).B; hip = stand(0); op = ss(t / .5); }
+    else if (t < T_CEL) {
+      const k = Math.floor((t - IN) / STEP), p = (t - IN - k * STEP) / STEP, a = stance(k), b = stance(k + 1);
+      // body flows forward without stopping: hangs back while the lead foot reaches up, surges as it rises over it
+      const sx = p - .18 * Math.sin(Math.PI * p) ** 2, sxe = k === 0 ? lerp(ss(p), sx, p) : k === N - 1 ? lerp(sx, ss(p), p) : sx;
+      const h0 = stand(k), h1 = stand(k + 1);
+      hip = [lerp(h0[0], h1[0], sxe), lerp(h0[1], h1[1], ph(p, .46, .95)) + 6 * bump(p, .2, .72)];      // knees bend as weight transfers up
+      const lead = ahead(k), sL = swing(p, a[lead], b[lead], .06, .45), sT = swing(p, a[lead === 'F' ? 'B' : 'F'], b[lead === 'F' ? 'B' : 'F'], .5, .94);
+      const sF = lead === 'F' ? sL : sT, sB = lead === 'F' ? sT : sL;
+      F = sF.pos; B = sB.pos; toeF = sF.toe; toeB = sB.toe;
+      const w = (k === 0 ? ss(p / .35) : 1) * (k === N - 1 ? 1 - ss((p - .7) / .3) : 1), c = Math.cos(Math.PI * ((t - IN) / STEP - .25)); // arms swing opposite the legs over a two-step cycle
+      const CL = { lean: 10 + 3 * Math.sin(TAU * (p - .2)), aF: 2 + 20 * c, fF: -16 - 12 * Math.max(0, -c), aB: 4 - 12 * c, fB: -8, head: -9 - 3 * Math.sin(TAU * p) };
+      for (const n in P) P[n] = lerp(IDLE[n], CL[n], w);
+    } else if (t < T_CEL + CEL) {
+      cel = t - T_CEL;
+      const w = ss(cel / .35) * (1 - ss((cel - CEL + .5) / .5)), pump = Math.sin(cel * 8.5);
+      hip = [hip[0], hip[1] + (2.5 + 3 * (1 + pump) / 2) * w];
+      const CP = { lean: -4, aF: -170 + 16 * pump, fF: -10 - 14 * pump, aB: 6, fB: -4, head: -16 };
+      for (const n in P) P[n] = lerp(IDLE[n], CP[n], w);
+    } else op = 1 - ss((t - T_CEL - CEL) / OUT);
+    hip = [hip[0], hip[1] + .7 * Math.sin(t * 3.2)];                                         // breathing
+    return { hip, F, B, P, op, cel, toeF, toeB };
+  }
+
+  function leg(th, sh, ft, hx, foot, hip, toe) {
+    let dx = (foot[0] - hip[0]) / K - hx, dy = (foot[1] - hip[1]) / K - ANK, d = Math.hypot(dx, dy); const m = L1 + L2 - .01;
+    if (d > m) { dx *= m / d; dy *= m / d; d = m; }
+    const a1 = Math.atan2(-dx, dy) - Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));   // knee bends forward
+    const a2 = Math.PI - Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+    set(th, `translate(${hx} 0) rotate(${f2(a1 * DEG)})`);
+    set(sh, `translate(0 ${L1}) rotate(${f2(a2 * DEG)})`);
+    set(ft, `translate(0 ${L2}) rotate(${f2(-(a1 + a2) * DEG + toe)})`);                   // sole stays level unless toe set
+  }
+
+  let bag = 0, bagV = 0, px = null;
+  function render(t, dt) {
+    const { hip, F, B, P, op, cel, toeF, toeB } = state(t);
+    if (dt > 0) {                                                                            // briefcase: damped spring on hip speed
+      const vx = px === null ? 0 : (hip[0] - px) / dt; px = hip[0];
+      const target = Math.max(-40, Math.min(40, -vx * .3)) - P.lean * .4;
+      for (let h = dt; h > 0; h -= .02) { const s = Math.min(.02, h); bagV += (-(bag - target) * 70 - bagV * 7) * s; bag += bagV * s; }
+    }
+    set(C, `translate(${f2(hip[0])} ${f2(hip[1])})`); C.setAttribute('opacity', f2(op));
+    const g0 = F[1] >= B[1] ? F : B;
+    set(E.shadow, `translate(${f2((F[0] + B[0]) / 2 + 4 - hip[0])} ${f2(g0[1] - hip[1])})`); E.shadow.setAttribute('opacity', f2(.3 * op));
+    const tor = `translate(0 0) rotate(${f2(P.lean)})`;
+    set(E.torso, tor); set(E.torsoB, tor); set(E.torsoF, tor);
+    leg(E.thB, E.shB, E.ftB, -1.5, B, hip, toeB);
+    leg(E.thF, E.shF, E.ftF, 1.5, F, hip, toeF);
+    set(E.armB, `translate(-1 -29) rotate(${f2(P.aB)})`); set(E.faB, `translate(0 14) rotate(${f2(P.fB)})`);
+    set(E.bag, `translate(0 15) rotate(${f2(bag - P.lean - P.aB - P.fB)})`);
+    set(E.armF, `translate(2 -29) rotate(${f2(P.aF)})`); set(E.faF, `translate(0 14) rotate(${f2(P.fF)})`);
+    set(E.head, `translate(1.5 -33) rotate(${f2(P.head - P.lean * .5)})`);
+    const g = cel < 0 ? 0 : ss(cel / .3) * (1 - ss((cel - CEL + .6) / .6));
+    if (trophy) trophy.style.filter = g > .01 ? `drop-shadow(0 0 ${f2(10 * g)}px #fdc62b) drop-shadow(0 0 ${f2(22 * g)}px #fdc62bb3)` : 'none';
+    const b = cel < 0 ? 1 : clamp((cel - .1) / 1), e = 1 - (1 - b) ** 3;
+    bursts.forEach(c => { c.setAttribute('transform', `translate(${f2(c.dataset.dx * e)} ${f2(c.dataset.dy * e)})`); c.setAttribute('opacity', f2(b < 1 ? 1 - b : 0)); });
+  }
+
+  if (reduce) { render(T_CEL + 1.2, 0); return; }                                          // still: arm raised beside the trophy
+  let t = 0, last = 0, raf = 0;
+  const frame = now => { raf = requestAnimationFrame(frame); const dt = Math.min(.25, last ? (now - last) / 1000 : 0); last = now; t = (t + dt) % LOOP; render(t, dt); };
+  render(0, 0);
+  new IntersectionObserver(([en]) => {
+    if (en.isIntersecting) { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } }
+    else { cancelAnimationFrame(raf); raf = 0; }
+  }).observe(document.getElementById('hero'));
+})();
+
 $('#yr').textContent = new Date().getFullYear();
 route();
 }
